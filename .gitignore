@@ -1,6 +1,11 @@
 # Backend
-backend/node_modules
 backend/.env
+backend/.venv
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Frontend
 frontend/node_modules

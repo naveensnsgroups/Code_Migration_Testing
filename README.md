@@ -1,8 +1,10 @@
-# 🏢 Enterprise HR Personal Details System — MERN Stack
+# 🏢 Enterprise HR Personal Details System — React + FastAPI
 
-An enterprise-grade, production-ready **HR Personal Details Management System** built with the **MERN Stack** (MongoDB Atlas, Express.js, React 18, Node.js), **Tailwind CSS**, and **Zod** schema validation.
+An enterprise-grade, production-ready **HR Personal Details Management System** built with a **React 18** frontend and a **Python FastAPI** backend (served by **Uvicorn**), storing data in **MongoDB Atlas**. Validation is enforced on both sides: **Zod** in the browser, **Pydantic v2** on the server.
 
 Developed for **SNS IHUB**.
+
+> **Migration note:** the backend was originally written with Node.js/Express/Mongoose. It has been fully migrated to FastAPI. The REST contract (URLs, JSON envelope, status codes, field names) is unchanged, so the React frontend works without modification. See [Express → FastAPI Migration Notes](#-express--fastapi-migration-notes).
 
 ---
 
@@ -12,7 +14,7 @@ Developed for **SNS IHUB**.
 - [Architecture & System Flow](#-architecture--system-flow)
 - [Key Features](#-key-features)
 - [Real-Time Input Transformations & UX](#-real-time-input-transformations--ux)
-- [Dual-Layer Zod Validation Schema](#-dual-layer-zod-validation-schema)
+- [Dual-Layer Validation](#-dual-layer-validation)
 - [PII Data Protection & Encryption Standards](#-pii-data-protection--encryption-standards)
 - [Lines of Code (LOC) Breakdown](#-lines-of-code-loc-breakdown)
 - [Free Hosting & Deployment Guide](#-free-hosting--deployment-guide)
@@ -22,7 +24,9 @@ Developed for **SNS IHUB**.
 - [Installation & Setup Guide](#-installation--setup-guide)
 - [Environment Configuration](#-environment-configuration)
 - [RESTful API Reference](#-restful-api-reference)
+- [Testing & Code Quality](#-testing--code-quality)
 - [Security & OWASP Best Practices](#-security--owasp-best-practices)
+- [Express → FastAPI Migration Notes](#-express--fastapi-migration-notes)
 - [License](#-license)
 
 ---
@@ -39,6 +43,7 @@ It features a **pure white design system**, **sharp-cornered black action contro
 
 - **Frontend Client (Vercel)**: [`https://mernstack-project-trail.vercel.app/`](https://mernstack-project-trail.vercel.app/)
 - **Backend API (Render)**: [`https://sns-hr-backend.onrender.com/api/employees`](https://sns-hr-backend.onrender.com/api/employees)
+  *(the Render service must be redeployed with the Python build/start commands in the [deployment guide](#-free-hosting--deployment-guide) to serve the FastAPI backend)*
 - **Database (MongoDB Atlas Cloud)**: `Code_Migration_HR_Trail` -> Collection `HR`
 
 ---
@@ -46,33 +51,54 @@ It features a **pure white design system**, **sharp-cornered black action contro
 ## 🏗 Architecture & System Flow
 
 ```
-                                  +-----------------------+
-                                  |     Browser / Client  |
-                                  | (React 18 + Vite SPA) |
-                                  +-----------+-----------+
-                                              |
-                                              |  HTTPS / TLS 1.3 (Axios + Zod)
-                                              v
-                                  +-----------+-----------+
-                                  |     Express Server    |
-                                  | (Helmet, CORS, Rate)  |
-                                  +-----------+-----------+
-                                              |
-                                              |  Zod Validation Middleware
-                                              v
-                                  +-----------+-----------+
-                                  |  Employee Controller  |
-                                  | (Field Whitelisting)  |
-                                  +-----------+-----------+
-                                              |
-                                              |  Mongoose ODM (AES-256)
-                                              v
-                                  +-----------+-----------+
-                                  |     MongoDB Atlas     |
-                                  | (DB: Code_Migration...|
-                                  |  Collection: HR)      |
-                                  +-----------------------+
+                      +-----------------------+
+                      |     Browser / Client  |
+                      | (React 18 + Vite SPA) |
+                      +-----------+-----------+
+                                  |
+                                  |  HTTPS / TLS (Axios + Zod)
+                                  v
+                      +-----------+-----------+
+                      |    Uvicorn (ASGI)     |
+                      +-----------+-----------+
+                                  |
+            +---------------------v----------------------+
+            |   FastAPI application  (app/main.py)       |
+            |   CORS -> Security headers -> Rate limit   |
+            |   -> Body limit -> Error boundary          |
+            +---------------------+----------------------+
+                                  |
+                                  v
+                      +-----------+-----------+
+                      |  Router  (routers/)   |   Pydantic v2 validation
+                      |  /api/employees       |   (schemas/) -> 400 on error
+                      +-----------+-----------+
+                                  |
+                                  v
+                      +-----------+-----------+
+                      | Repository            |   Unique-index violations
+                      | (repositories/)       |   -> 409 Conflict
+                      +-----------+-----------+
+                                  |
+                                  |  PyMongo async driver (TLS)
+                                  v
+                      +-----------+-----------+
+                      |     MongoDB Atlas     |
+                      |  Collection: HR       |
+                      +-----------------------+
 ```
+
+**Layering (backend):**
+
+| Layer | Responsibility |
+|---|---|
+| `routers/` | HTTP concerns only: routes, status codes, response models, OpenAPI docs. |
+| `schemas/` | Pydantic models: request validation, whitelisting of accepted fields, response serialisation. |
+| `repositories/` | The only code that talks to MongoDB (queries, timestamps, unique-index → `409` mapping). |
+| `models/` | Collection name, enumerations (`Gender`, `Department`) and index definitions. |
+| `errors.py` | Domain exceptions and handlers that guarantee every error is `{"success": false, "message": ...}`. |
+| `middleware.py` | Security headers, request-size limit, rate limiting and the unexpected-error boundary (pure ASGI). |
+| `config.py` / `database.py` | Typed settings from the environment; connection lifecycle (fail-fast at startup). |
 
 ---
 
@@ -108,30 +134,38 @@ The application enforces real-time input formatting as the user types:
 
 ---
 
-## 🛡 Dual-Layer Zod Validation Schema
+## 🛡 Dual-Layer Validation
 
-Validation is performed on **both client (React)** and **server (Express Middleware)** using **Zod**:
+Validation runs on **both the client (React + Zod)** and the **server (FastAPI + Pydantic v2)**. The server is the source of truth: requests that fail validation get **`400 Bad Request`** with a readable message plus a per-field `errors` map.
 
 ### Validation Rules Matrix
 
-| Field | Type | Required | Validation Rule | Zod Error Message |
+| Field | Type | Required | Validation Rule | Error Message |
 |---|---|---|---|---|
-| `fullName` | `string` | Yes | `^[A-Za-z\s]+$` | *Only letters and spaces allowed (no numbers or special characters)* |
-| `employeeId` | `string` | Yes | `^EMP\d+$` | *Must start with capital EMP followed by numbers (e.g. EMP001)* |
-| `email` | `string` | Yes | `^[a-z0-9._%+-]+@snsgroups\.com$` | *Must be a valid email ending with @snsgroups.com* |
-| `phone` | `string` | Yes | `^\d{10}$` | *Phone number must be exactly 10 digits* |
-| `department` | `enum` | No | `IT, HR, Finance, Marketing, Operations, Sales, Admin, Other` | *Invalid department option* |
-| `gender` | `enum` | No | `Male, Female, Other` | *Invalid gender option* |
+| `fullName` | `string` | Yes | `^[A-Za-z ]+$`, max 100 | *Full name must contain only letters and spaces (no numbers or special characters)* |
+| `employeeId` | `string` | Yes | `^EMP[0-9]+$`, max 20 | *Employee ID must start with capital EMP followed by numbers (e.g. EMP001)* |
+| `email` | `string` | Yes | `^[a-z0-9_%+-]+(\.[a-z0-9_%+-]+)*@snsgroups\.com$` (no leading/trailing/double dots), max 150; trimmed and lowercased first | *Email must be in lowercase and end with @snsgroups.com domain* |
+| `phone` | `string` | Yes | `^[0-9]{10}$` | *Phone number must be exactly 10 digits (numbers only)* |
+| `dateOfBirth` | `date / ISO datetime` | No | Valid date; `""` / `null` = none | *Pydantic date parsing error* |
+| `gender` | `enum` | No | `Male, Female, Other` | *`<value>` is not a valid gender option* |
+| `address` | `string` | No | max 500 | *Address cannot exceed 500 characters* |
+| `department` | `enum` | No | `IT, HR, Finance, Marketing, Operations, Sales, Admin, Other` | *`<value>` is not a valid department* |
+| `position` | `string` | No | max 100 | *Position cannot exceed 100 characters* |
+| `joinDate` | `date / ISO datetime` | No | Valid date; `""` / `null` = none | *Pydantic date parsing error* |
+
+Unknown JSON keys are ignored (mass-assignment protection): only the fields above can ever be written.
 
 ---
 
 ## 🔐 PII Data Protection & Encryption Standards
 
-1. **Encryption in Transit (HTTPS / TLS 1.3)**:
-   - All network payloads between client, Express backend, and MongoDB Atlas are encrypted over **TLS 1.3 / SSL HTTPS**.
+1. **Encryption in Transit (HTTPS / TLS)**:
+   - Network payloads between client, the FastAPI backend and MongoDB Atlas are encrypted with TLS. Terminate HTTPS at your host (Render/Vercel do this) or reverse proxy.
 2. **Encryption at Rest (MongoDB Atlas AES-256)**:
    - Cloud storage disks are encrypted with hardware-level **AES-256 bit encryption**.
-3. **GDPR / Privacy Compliance Rights**:
+3. **Secrets handling**:
+   - The MongoDB URI is loaded from the environment as a `SecretStr`, so it never appears in logs or object representations.
+4. **GDPR / Privacy Compliance Rights**:
    - **Right to Rectification**: Employee details can be modified at any time via `/records`.
    - **Right to Erasure**: Complete deletion supported via confirmation modal.
 
@@ -142,50 +176,71 @@ Validation is performed on **both client (React)** and **server (Express Middlew
 | Layer | File Count | Lines of Code (LOC) |
 |---|---|---|
 | **Frontend UI (React + Tailwind)** | 15 files | **1,054 lines** |
-| **Backend API (Express + Mongoose + Zod)** | 9 files | **443 lines** |
-| **Documentation (`README.md`)** | 1 file | **347 lines** |
-| **TOTAL WORKSPACE** | **25 files** | **1,844 lines** |
+| **Backend API (FastAPI + Pydantic + PyMongo)** | 10 modules (+ package `__init__.py` files) | **928 lines** |
+| **Backend tests (pytest)** | 3 files | **596 lines** |
 
-### Detailed File-by-File LOC Matrix
+### Backend File-by-File LOC Matrix
+
+| File Path | Purpose | LOC |
+|---|---|---|
+| `backend/app/schemas/employee.py` | Pydantic request/response models and validation rules | **239** |
+| `backend/app/middleware.py` | Security headers, body-size limit, rate limiter, error boundary | **199** |
+| `backend/app/routers/employees.py` | `/api/employees` CRUD routes | **119** |
+| `backend/app/main.py` | Application factory, lifespan, CORS and middleware wiring | **89** |
+| `backend/app/errors.py` | Exceptions and JSON error handlers | **76** |
+| `backend/app/repositories/employee_repository.py` | MongoDB data access | **74** |
+| `backend/app/config.py` | Typed settings (`pydantic-settings`) | **40** |
+| `backend/app/models/employee.py` | Collection name, enums, unique indexes | **35** |
+| `backend/app/database.py` | Async MongoDB client lifecycle | **31** |
+| `backend/app/dependencies.py` | Repository and `ObjectId` path dependencies | **26** |
+| `backend/tests/*.py` | API, middleware and configuration tests | **596** |
+
+### Frontend File-by-File LOC Matrix
 
 | File Path | Purpose | LOC |
 |---|---|---|
 | `frontend/src/components/PersonalDetailsForm.jsx` | Add Employee Form with live typing filters & Flag | **288** |
 | `frontend/src/components/EditModal.jsx` | Edit Modal component with Zod validation | **272** |
-| `backend/controllers/employeeController.js` | Whitelisted RESTful CRUD business logic | **148** |
 | `frontend/src/pages/EmployeeRecordsPage.jsx` | `/records` Dashboard & Stat Counters | **138** |
 | `frontend/src/components/EmployeeTable.jsx` | Employee Records Table | **131** |
 | `frontend/src/components/ConfirmDeleteModal.jsx` | Deletion confirmation modal | **106** |
-| `backend/server.js` | Express entry point with security middleware | **101** |
-| `backend/models/Employee.js` | Mongoose Schema (Collection: `HR`) | **72** |
 | `frontend/src/components/Navbar.jsx` | Navigation Header with active tab styling | **62** |
 | `frontend/src/pages/AddEmployeePage.jsx` | `/` Page component | **47** |
 | `frontend/index.html` | Entry HTML with Tailwind CDN & Poppins font | **46** |
 | `frontend/src/utils/employeeSchema.js` | Frontend Zod schema validator | **44** |
-| `backend/middleware/validateEmployee.js` | Backend Express Zod payload validator | **43** |
 | `frontend/src/main.jsx` | React root entry & Toast config | **33** |
 | `frontend/package.json` | Client dependencies | **29** |
 | `frontend/src/services/api.js` | Axios client & global interceptor | **26** |
-| `backend/package.json` | Server dependencies | **23** |
-| `backend/routes/employeeRoutes.js` | Express route mapping with Zod middleware | **21** |
 | `frontend/src/App.jsx` | React Router shell | **20** |
-| `backend/config/db.js` | MongoDB Atlas connection logic | **19** |
-| `backend/.env.example` | Environment template | **11** |
 | `frontend/src/index.css` | Base CSS resets | **7** |
-| `backend/.env` | Secret environment config | **5** |
 | `frontend/vercel.json` | Vercel SPA routing rewrite config | **5** |
 
 ---
 
 ## ☁️ Free Hosting & Deployment Guide
 
-### Backend (Render Web Service)
+### Backend (Render Web Service — Python)
 1. Sign up on **[Render.com](https://render.com)** -> Connect GitHub repo.
-2. Select Root Directory: `backend` | Build Command: `npm install` | Start Command: `npm start`.
-3. Set Environment Variables:
-   - `MONGO_URI`: `mongodb+srv://pf01:pf01@productfactory01.tqhycwe.mongodb.net/Code_Migration_HR_Trail?retryWrites=true&w=majority`
+2. Select Runtime: **Python 3** | Root Directory: `backend`.
+3. Build Command: `pip install -r requirements.txt`
+4. Start Command:
+   ```bash
+   uvicorn app.main:create_app --factory --host 0.0.0.0 --port $PORT --no-server-header
+   ```
+   Render sets `$PORT` for you.
+
+   > **Rate limiting behind a proxy:** the limiter keys on the client IP Uvicorn reports. Without proxy headers, every
+   > request behind Render's proxy appears to come from the proxy, so all users share one 100 req / 15 min budget
+   > (the previous Express setup behaved the same, as it did not set `trust proxy`). Adding
+   > `--proxy-headers --forwarded-allow-ips='<proxy ip or CIDR>'` fixes that. **Do not use `--forwarded-allow-ips='*'`**:
+   > Uvicorn then trusts the left-most `X-Forwarded-For` entry, which clients can forge to dodge the limit.
+   > For limits that must hold across instances or behind arbitrary proxies, use a shared store such as Redis.
+
+5. Set Environment Variables (use your own values; never commit them):
+   - `PYTHON_VERSION`: `3.11.9` (or any 3.11+)
+   - `MONGO_URI`: `mongodb+srv://<username>:<password>@<cluster>.mongodb.net/Code_Migration_HR_Trail?retryWrites=true&w=majority`
    - `CLIENT_URL`: `https://mernstack-project-trail.vercel.app`
-   - `PORT`: `5000` | `NODE_ENV`: `production`
+   - `ENVIRONMENT`: `production`
 
 ### Frontend (Vercel Static Site)
 1. Sign up on **[Vercel.com](https://vercel.com)** -> Import GitHub repo.
@@ -232,34 +287,44 @@ Validation is performed on **both client (React)** and **server (Express Middlew
 - **Icons**: Lucide React v0.395
 - **Toasts**: `react-hot-toast` v2.4
 
-### Backend (`backend/package.json`)
-- **Runtime**: Node.js v22
-- **Server Framework**: Express.js v4.19
-- **Database**: MongoDB Atlas via Mongoose v8.4
-- **Schema Validation**: `zod` v3.23
-- **Security Middleware**: `helmet` v7.1, `cors` v2.8, `express-rate-limit` v7.3, `express-mongo-sanitize` v2.2
+### Backend (`backend/requirements.txt`)
+- **Runtime**: Python 3.11+
+- **Web Framework**: FastAPI 0.165 (async, OpenAPI docs at `/docs` outside production)
+- **ASGI Server**: Uvicorn 0.54 (`uvicorn[standard]`: uvloop, httptools)
+- **Validation & Settings**: Pydantic 2.14, `pydantic-settings` 2.16
+- **Database**: MongoDB Atlas via PyMongo 4.20 (native async API, `AsyncMongoClient`)
+- **Security**: CORS (Starlette), plus in-repo ASGI middleware for security headers, body-size limit and rate limiting
+
+### Backend dev tools (`backend/requirements-dev.txt`)
+- `pytest`, `pytest-asyncio`, `httpx` (test client), `mongomock-motor` (in-memory MongoDB for tests), `ruff` (lint + format), `mypy` (strict)
 
 ---
 
 ## 📁 Directory Structure
 
 ```
-MERNStack_Project_Trail/
+Code_Migration_Testing/
 ├── backend/
-│   ├── config/
-│   │   └── db.js                   # MongoDB Atlas connection setup
-│   ├── controllers/
-│   │   └── employeeController.js   # Whitelisted RESTful CRUD logic
-│   ├── middleware/
-│   │   └── validateEmployee.js     # Zod Express payload validator
-│   ├── models/
-│   │   └── Employee.js             # Mongoose Schema (Collection: 'HR')
-│   ├── routes/
-│   │   └── employeeRoutes.js       # API endpoint route mapping
-│   ├── .env                        # Environment secret configuration
-│   ├── .env.example                # Secret template for developers
-│   ├── package.json                # Server dependencies
-│   └── server.js                   # Production Express entry point
+│   ├── app/
+│   │   ├── main.py                     # create_app() factory, lifespan, middleware wiring
+│   │   ├── config.py                   # Settings (env vars / .env)
+│   │   ├── database.py                 # Async MongoDB client lifecycle
+│   │   ├── dependencies.py             # Repository + ObjectId path dependencies
+│   │   ├── errors.py                   # ApiError + JSON error handlers
+│   │   ├── middleware.py               # Security headers, body limit, rate limit, error boundary
+│   │   ├── models/
+│   │   │   └── employee.py             # Collection 'HR', enums, unique indexes
+│   │   ├── schemas/
+│   │   │   └── employee.py             # Pydantic request/response models
+│   │   ├── repositories/
+│   │   │   └── employee_repository.py  # All MongoDB queries
+│   │   └── routers/
+│   │       └── employees.py            # /api/employees endpoints
+│   ├── tests/                          # pytest suite (in-memory MongoDB)
+│   ├── .env.example                    # Environment template (copy to .env)
+│   ├── pyproject.toml                  # ruff / mypy / pytest configuration
+│   ├── requirements.txt                # Runtime dependencies (pinned)
+│   └── requirements-dev.txt            # Test + lint dependencies
 │
 └── frontend/
     ├── index.html                  # Entry HTML with Tailwind CDN & Poppins font
@@ -288,9 +353,9 @@ MERNStack_Project_Trail/
 ## 🚀 Installation & Setup Guide
 
 ### Prerequisites
-- Node.js >= 18.x
-- npm >= 9.x
-- MongoDB Atlas Cluster Account
+- Python >= 3.11
+- Node.js >= 18.x and npm >= 9.x (frontend only)
+- A MongoDB Atlas cluster (or any MongoDB server) and its connection string
 
 ---
 
@@ -300,13 +365,28 @@ MERNStack_Project_Trail/
 # Navigate to backend directory
 cd backend
 
-# Install dependencies (Express, Mongoose, Zod, Helmet, etc.)
-npm install
+# Create and activate a virtual environment
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 
-# Start development server
-npm run dev
+# Install dependencies (use requirements-dev.txt to also get the test/lint tools)
+pip install -r requirements-dev.txt
+
+# Configure environment
+cp .env.example .env               # then edit MONGO_URI
+
+# Start the development server (auto-reload)
+uvicorn app.main:create_app --factory --reload --port 5000
 ```
-*Backend server will start at `http://localhost:5000`*
+*Backend server will start at `http://localhost:5000` — interactive API docs at `http://localhost:5000/docs`.*
+
+The server **refuses to start** if `MONGO_URI` is missing or MongoDB is unreachable. Unique indexes on `employeeId` and `email` are created automatically at startup.
+
+**Production run** (no reload, hidden server header, several workers; behind a reverse proxy also add `--proxy-headers --forwarded-allow-ips=<proxy ip>`, see the rate-limiting note in the deployment guide):
+```bash
+uvicorn app.main:create_app --factory --host 0.0.0.0 --port 5000 --workers 2 --no-server-header
+```
+> The rate limiter keeps its counters in process memory, so with `--workers N` each worker enforces its own limit.
 
 ---
 
@@ -328,44 +408,157 @@ npm run dev
 
 ## ⚙️ Environment Configuration
 
-Create a `.env` file in `backend/.env`:
+Create `backend/.env` (see `backend/.env.example`):
 
 ```env
-# MongoDB Atlas Connection String
-MONGO_URI=mongodb+srv://pf01:pf01@productfactory01.tqhycwe.mongodb.net/Code_Migration_HR_Trail?retryWrites=true&w=majority
+# MongoDB connection string (required) — include the database name in the path
+MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/Code_Migration_HR_Trail?retryWrites=true&w=majority
 
-# Express Server Port
-PORT=5000
+# Only needed if MONGO_URI does not name a database
+# MONGO_DB_NAME=Code_Migration_HR_Trail
 
-# Environment Mode
-NODE_ENV=development
+# Environment mode: development | production | test
+ENVIRONMENT=development
 
-# Frontend Allowed Origin (CORS Isolation)
+# Frontend allowed origin(s) for CORS, comma-separated ("*" allows any)
 CLIENT_URL=http://localhost:5173
 ```
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `MONGO_URI` | **Yes** | — | MongoDB connection string. Treated as a secret. |
+| `MONGO_DB_NAME` | No | database in `MONGO_URI` | Fallback database name when the URI has none. |
+| `ENVIRONMENT` | No | `development` | `production` hides internal error messages and disables `/docs`, `/redoc` and `/openapi.json`. |
+| `CLIENT_URL` | No | `http://localhost:5173` | Allowed CORS origin(s). |
+
+The listening **port** is no longer an environment variable: pass `--port` to Uvicorn (the Vite dev proxy expects `5000`).
+`NODE_ENV` and `PORT` from the Express version are not used any more.
 
 ---
 
 ## 📡 RESTful API Reference
 
+Base path: `/api/employees` (a trailing slash is also accepted). Full interactive documentation: `GET /docs` (disabled when `ENVIRONMENT=production`).
+
 | Method | Endpoint | Description | Request Body / Params | Status Codes |
 |---|---|---|---|---|
-| **GET** | `/api/employees` | Get all employees (paginated) | Query: `?page=1&limit=50` | `200 OK` |
-| **GET** | `/api/employees/:id` | Get single employee by ID | Params: `:id` (Mongo ObjectId) | `200 OK`, `400 Bad Request`, `404 Not Found` |
-| **POST** | `/api/employees` | Create new employee | Body: `Employee JSON Payload` | `201 Created`, `400 Bad Request`, `409 Conflict` |
-| **PUT** | `/api/employees/:id` | Update existing employee | Body: `Updated JSON Payload` | `200 OK`, `400 Bad Request`, `404 Not Found` |
-| **DELETE** | `/api/employees/:id` | Delete employee record | Params: `:id` | `200 OK`, `400 Bad Request`, `404 Not Found` |
+| **GET** | `/` | Health check | — | `200 OK` |
+| **GET** | `/api/employees` | Get all employees (newest first, paginated) | Query: `?page=1&limit=50` (`limit` capped at 100) | `200 OK`, `400 Bad Request` |
+| **GET** | `/api/employees/{id}` | Get single employee by ID | Path: `id` (Mongo ObjectId) | `200 OK`, `400 Bad Request`, `404 Not Found` |
+| **POST** | `/api/employees` | Create new employee | Body: Employee JSON | `201 Created`, `400 Bad Request`, `409 Conflict` |
+| **PUT** | `/api/employees/{id}` | Update existing employee | Body: Employee JSON (required fields always sent) | `200 OK`, `400 Bad Request`, `404 Not Found`, `409 Conflict` |
+| **DELETE** | `/api/employees/{id}` | Delete employee record | Path: `id` | `200 OK`, `400 Bad Request`, `404 Not Found` |
+
+Cross-cutting responses: `413 Payload Too Large` (body > 10 KB), `429 Too Many Requests` (rate limit), `500 Internal Server Error`.
+
+### Response envelopes
+
+```jsonc
+// GET /api/employees
+{ "success": true, "count": 1, "total": 1, "page": 1, "pages": 1, "data": [ /* employees */ ] }
+
+// GET /api/employees/{id}
+{ "success": true, "data": { /* employee */ } }
+
+// POST / PUT
+{ "success": true, "message": "Employee created successfully", "data": { /* employee */ } }
+
+// DELETE
+{ "success": true, "message": "Employee deleted successfully" }
+
+// Any error
+{ "success": false, "message": "Phone number must be exactly 10 digits (numbers only)" }
+
+// Validation error (400) additionally carries a per-field map
+{ "success": false, "message": "...", "errors": { "phone": ["Phone number must be exactly 10 digits (numbers only)"] } }
+```
+
+An employee looks like this (`_id` and the timestamps are generated by the server; unset optional fields are omitted):
+
+```json
+{
+  "_id": "665f1c2e8b3a4c0012a4d9e1",
+  "fullName": "Naveen Kumar",
+  "employeeId": "EMP101",
+  "email": "naveen@snsgroups.com",
+  "phone": "9876543210",
+  "department": "IT",
+  "position": "Software Engineer",
+  "createdAt": "2026-11-23T06:50:06.787Z",
+  "updatedAt": "2026-11-23T06:50:06.787Z"
+}
+```
+
+### Update semantics (`PUT`)
+- The four required fields (`fullName`, `employeeId`, `email`, `phone`) must always be present.
+- An **omitted** optional field is left unchanged; an optional field sent as `null` or `""` is **cleared**.
+- A duplicate `employeeId` or `email` returns `409` with `"<field> already exists"`.
+
+### Example
+
+```bash
+curl -X POST http://localhost:5000/api/employees \
+  -H "Content-Type: application/json" \
+  -d '{"fullName":"Naveen Kumar","employeeId":"EMP101","email":"naveen@snsgroups.com","phone":"9876543210","department":"IT"}'
+```
+
+---
+
+## ✅ Testing & Code Quality
+
+All commands run from `backend/` with the virtual environment active and `requirements-dev.txt` installed.
+
+```bash
+pytest                     # API, middleware and configuration tests
+ruff check . && ruff format --check .
+mypy app tests             # strict type checking
+```
+
+- Tests run the real FastAPI app through `httpx` against an **in-memory MongoDB** (`mongomock-motor`), so no database is needed.
+- `mongomock` is not a real server: behaviour that depends on MongoDB itself (for example which field a duplicate-key error names on updates, or index creation on Atlas) should additionally be checked once against a real MongoDB instance.
 
 ---
 
 ## 🔒 Security & OWASP Best Practices
 
-1. **Zero Hardcoded Secrets**: Connection strings are isolated in `backend/.env` (ignored via `.gitignore`).
-2. **Mass Assignment Guard**: `pickFields()` whitelist in controller prevents injection of unauthorized database fields.
-3. **NoSQL Injection Guard**: `express-mongo-sanitize` strips operator characters (`$`, `.`).
-4. **DoS Protection**: `express-rate-limit` limits traffic to 100 requests / 15 minutes per IP.
-5. **Security Headers**: `helmet()` masks server signatures and mitigates XSS/clickjacking attacks.
-6. **CastError Guard**: `isValidObjectId()` prevents internal server crashes on invalid URL parameters.
+1. **Zero Hardcoded Secrets**: The connection string lives in `backend/.env` (git-ignored) and is held as a `SecretStr`.
+2. **Mass Assignment Guard**: `EmployeeIn` accepts only the whitelisted fields; unknown keys (e.g. `_id`, `createdAt`, `isAdmin`) are discarded.
+3. **NoSQL Injection Guard**: every field is strictly typed by Pydantic, so operator objects such as `{"$ne": ""}` are rejected with `400`, and path IDs must be valid ObjectIds. No request data is ever used as a query operator.
+4. **DoS Protection**: rate limit of 100 requests / 15 minutes per client IP on `/api` (`429` + `Retry-After`), and a 10 KB request body limit (`413`), enforced for declared and streamed bodies.
+5. **Security Headers**: `X-Content-Type-Options`, `X-Frame-Options`, `Strict-Transport-Security`, `Referrer-Policy` and `Cross-Origin-Resource-Policy` on every response, including `413`/`429`/`500` (Helmet equivalent); run Uvicorn with `--no-server-header` to hide the server signature.
+6. **CORS Isolation**: only the origins in `CLIENT_URL`, methods `GET/POST/PUT/DELETE`, header `Content-Type`.
+7. **Invalid ID Guard**: malformed IDs return `400` instead of crashing the request.
+8. **Safe Errors**: unexpected failures are logged server-side and returned as JSON `500` (with CORS headers, so the browser can read it); in `production` clients only ever see `Internal Server Error`. API docs are disabled in production.
+9. **Fail-fast Startup**: the app will not start without a reachable database.
+
+---
+
+## 🔄 Express → FastAPI Migration Notes
+
+| Express (before) | FastAPI (now) |
+|---|---|
+| `server.js` | `app/main.py` (`create_app()` factory) |
+| `routes/employeeRoutes.js` + `controllers/employeeController.js` | `app/routers/employees.py` |
+| `middleware/validateEmployee.js` (Zod) | `app/schemas/employee.py` (Pydantic v2) |
+| `models/Employee.js` (Mongoose) | `app/models/employee.py` + `app/repositories/employee_repository.py` (PyMongo) |
+| `config/db.js` | `app/database.py` + `app/config.py` |
+| `helmet`, `cors`, `express-rate-limit`, `express-mongo-sanitize` | `app/middleware.py`, Starlette `CORSMiddleware`, strict Pydantic types |
+| `.env`: `MONGO_URI`, `PORT`, `NODE_ENV`, `CLIENT_URL` | `.env`: `MONGO_URI`, `MONGO_DB_NAME` (optional), `ENVIRONMENT`, `CLIENT_URL`; port via `uvicorn --port` |
+| `npm start` / `npm run dev` | `uvicorn app.main:create_app --factory [--reload]` |
+
+**Preserved:** all URLs and methods, JSON envelopes, status codes (`400` for validation, `404`, `409`), field names, validation messages, the `HR` collection and its camelCase document shape (existing data keeps working), pagination (`page`, `limit` ≤ 100), 10 KB body limit, 100 req / 15 min rate limit.
+
+**Intentional differences to be aware of:**
+- Invalid `page` / `limit` (non-numeric, `< 1`) now return `400` instead of being silently coerced; `limit` above 100 is still capped.
+- Blank (`""`) `gender`, `department` and dates are treated as "no value" (the React form sends them by default); on `PUT`, `null`/`""` clears an optional field.
+- `fullName` allows letters and plain spaces only (the old pattern also allowed tabs/newlines).
+- Responses no longer include Mongoose's `__v`, and unset optional fields are omitted (never `null`).
+- A request from a disallowed CORS origin is no longer answered with a custom `403`; the response simply carries no CORS headers, so the browser blocks it (standard Starlette behaviour).
+- Unknown routes with a wrong HTTP method return `405` (Express returned `404`).
+- The email rule is the Zod `.email()` + domain check merged into one pattern, so its message is *Email must be in lowercase and end with @snsgroups.com domain* for every email failure.
+- Dates must be sent as strings (`YYYY-MM-DD` or ISO 8601); numbers are rejected.
+- **Before cutover**, run the new API once against a copy of the production `HR` collection: list responses return `gender`/`department` as stored, but required fields (`fullName`, `employeeId`, `email`, `phone`, `createdAt`, `updatedAt`) must exist on every document.
+- Interactive documentation is available at `/docs` outside production.
 
 ---
 
