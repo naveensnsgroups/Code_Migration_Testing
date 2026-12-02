@@ -1,0 +1,10 @@
+[project]
+name = "personal-details-backend-fastapi"
+version = "1.0.0"
+description = "MERN Stack Personal Details App - Backend (FastAPI port of ../backend)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"

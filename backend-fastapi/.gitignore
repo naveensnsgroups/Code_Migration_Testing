@@ -1,0 +1,11 @@
+# Local virtual environment and secrets
+.venv/
+.env
+
+# Throwaway helper files used while developing and running the parity check
+.parity/
+
+# Python and test caches
+__pycache__/
+*.pyc
+.pytest_cache/
