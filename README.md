@@ -183,7 +183,7 @@ Validation is performed on **both client (React)** and **server (Express Middlew
 1. Sign up on **[Render.com](https://render.com)** -> Connect GitHub repo.
 2. Select Root Directory: `backend` | Build Command: `npm install` | Start Command: `npm start`.
 3. Set Environment Variables:
-   - `MONGO_URI`: `mongodb+srv://pf01:pf01@productfactory01.tqhycwe.mongodb.net/Code_Migration_HR_Trail?retryWrites=true&w=majority`
+   - `MONGO_URI`: `mongodb+srv://<username>:<password>@<cluster>.mongodb.net/Code_Migration_HR_Trail?retryWrites=true&w=majority`
    - `CLIENT_URL`: `https://mernstack-project-trail.vercel.app`
    - `PORT`: `5000` | `NODE_ENV`: `production`
 
@@ -233,11 +233,19 @@ Validation is performed on **both client (React)** and **server (Express Middlew
 - **Toasts**: `react-hot-toast` v2.4
 
 ### Backend (`backend/package.json`)
-- **Runtime**: Node.js v22
-- **Server Framework**: Express.js v4.19
-- **Database**: MongoDB Atlas via Mongoose v8.4
-- **Schema Validation**: `zod` v3.23
-- **Security Middleware**: `helmet` v7.1, `cors` v2.8, `express-rate-limit` v7.3, `express-mongo-sanitize` v2.2
+- **Runtime**: Node.js >= 18 (declared in `engines`)
+- **Server Framework**: Express.js v5.3
+- **Database**: MongoDB Atlas via Mongoose v8.24
+- **Schema Validation**: `zod` v3.25
+- **Security Middleware**: `helmet` v7.2, `cors` v2.8, `express-rate-limit` v7.5, plus the in-repo NoSQL guard `backend/middleware/sanitize.js`
+- **Tests**: Node's built-in test runner (`npm test`), which needs no database
+
+#### Express 5 migration notes
+- `express-mongo-sanitize` is removed. It assigns `req.query`, which Express 5 does not allow, so every request failed with a 500. `backend/middleware/sanitize.js` replaces it with the same rules (keys starting with `$` or containing `.` are removed from query, params and headers).
+- The query parser is set to `extended` (Express 5 defaults to `simple`), so query strings parse as before.
+- The validator treats a missing body as `{}`. Express 5 leaves `req.body` undefined.
+- The app is built in `backend/app.js`, so tests can load it without connecting to MongoDB or listening. `backend/server.js` connects and listens; it exits with code 1 if the port is already in use.
+- Node 18 or later is required (`engines`).
 
 ---
 
@@ -251,15 +259,18 @@ MERNStack_Project_Trail/
 │   ├── controllers/
 │   │   └── employeeController.js   # Whitelisted RESTful CRUD logic
 │   ├── middleware/
+│   │   ├── sanitize.js             # NoSQL injection guard (replaces express-mongo-sanitize)
 │   │   └── validateEmployee.js     # Zod Express payload validator
 │   ├── models/
 │   │   └── Employee.js             # Mongoose Schema (Collection: 'HR')
 │   ├── routes/
 │   │   └── employeeRoutes.js       # API endpoint route mapping
+│   ├── test/                       # Backend tests (npm test, no database)
 │   ├── .env                        # Environment secret configuration
 │   ├── .env.example                # Secret template for developers
-│   ├── package.json                # Server dependencies
-│   └── server.js                   # Production Express entry point
+│   ├── app.js                      # Express app: middleware, routes, error handling
+│   ├── package.json                # Server dependencies and scripts
+│   └── server.js                   # Entry point: loads env, connects to MongoDB, listens
 │
 └── frontend/
     ├── index.html                  # Entry HTML with Tailwind CDN & Poppins font
@@ -305,6 +316,9 @@ npm install
 
 # Start development server
 npm run dev
+
+# Run the backend tests (no database needed)
+npm test
 ```
 *Backend server will start at `http://localhost:5000`*
 
@@ -332,7 +346,7 @@ Create a `.env` file in `backend/.env`:
 
 ```env
 # MongoDB Atlas Connection String
-MONGO_URI=mongodb+srv://pf01:pf01@productfactory01.tqhycwe.mongodb.net/Code_Migration_HR_Trail?retryWrites=true&w=majority
+MONGO_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/Code_Migration_HR_Trail?retryWrites=true&w=majority
 
 # Express Server Port
 PORT=5000
@@ -362,7 +376,7 @@ CLIENT_URL=http://localhost:5173
 
 1. **Zero Hardcoded Secrets**: Connection strings are isolated in `backend/.env` (ignored via `.gitignore`).
 2. **Mass Assignment Guard**: `pickFields()` whitelist in controller prevents injection of unauthorized database fields.
-3. **NoSQL Injection Guard**: `express-mongo-sanitize` strips operator characters (`$`, `.`).
+3. **NoSQL Injection Guard**: `backend/middleware/sanitize.js` strips operator characters (`$`, `.`) from query, params and headers. Request bodies are checked by the Zod schema, not by this guard, as before.
 4. **DoS Protection**: `express-rate-limit` limits traffic to 100 requests / 15 minutes per IP.
 5. **Security Headers**: `helmet()` masks server signatures and mitigates XSS/clickjacking attacks.
 6. **CastError Guard**: `isValidObjectId()` prevents internal server crashes on invalid URL parameters.

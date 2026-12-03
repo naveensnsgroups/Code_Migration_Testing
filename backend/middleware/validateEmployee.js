@@ -39,7 +39,8 @@ const employeeZodSchema = z.object({
  * Express middleware to validate request body using Zod schema
  */
 const validateEmployeeWithZod = (req, res, next) => {
-  const result = employeeZodSchema.safeParse(req.body);
+  // Express 5 leaves req.body undefined when no body was sent (Express 4 gave {})
+  const result = employeeZodSchema.safeParse(req.body ?? {});
   if (!result.success) {
     const errorMessages = result.error.issues.map((issue) => issue.message);
     return res.status(400).json({
