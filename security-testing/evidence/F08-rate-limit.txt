@@ -1,0 +1,15 @@
+# F08 - rate limiting on /api (100 requests / 15 min per socket IP)
+$ 100 anonymous GET requests, then request #101 with a spoofed X-Forwarded-For header
+  requests by status:     100 200
+$ request #101, no spoofing:
+HTTP/1.1 429 Too Many Requests
+RateLimit-Remaining: 0
+{"success":false,"message":"Too many requests, please try again later."}
+
+$ request #102 with X-Forwarded-For: 203.0.113.99 (different client claim):
+HTTP/1.1 429 Too Many Requests
+{"success":false,"message":"Too many requests, please try again later."}
+
+$ request #103 with X-Forwarded-For: 198.51.100.7:
+HTTP/1.1 429 Too Many Requests
+{"success":false,"message":"Too many requests, please try again later."}

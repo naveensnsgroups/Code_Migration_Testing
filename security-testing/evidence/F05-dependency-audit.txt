@@ -1,0 +1,28 @@
+# F05 - Dependency audit (npm audit --json summary)
+## backend
+totals: {"info":0,"low":0,"moderate":3,"high":3,"critical":2,"total":8}
+  high      body-parser        fixAvailable=true
+  high      brace-expansion    fixAvailable=true
+  critical  mongoose           fixAvailable=true
+  critical  proxy-addr         fixAvailable=true
+  high      zod                fixAvailable=zod@4.6.7
+## frontend
+totals: {"info":0,"low":0,"moderate":3,"high":6,"critical":0,"total":9}
+  high      axios              fixAvailable=true
+  high      follow-redirects   fixAvailable=true
+  high      react-router       fixAvailable=true
+  high      source-map-js      fixAvailable=true
+  high      vite               fixAvailable=vite@8.4.2
+  high      zod                fixAvailable=zod@4.6.7
+## installed versions
+personal-details-backend@1.0.0 /home/user/project/backend
++-- express-mongo-sanitize@2.2.0
++-- express-rate-limit@7.5.1
+| `-- express@4.22.2 deduped
++-- express@4.22.2
+| +-- body-parser@1.20.6
+| `-- proxy-addr@2.0.7
++-- helmet@7.2.0
++-- mongoose@8.24.2
+`-- zod@3.25.76
+

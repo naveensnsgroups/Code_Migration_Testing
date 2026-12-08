@@ -1,0 +1,89 @@
+[
+  {
+    "id": "F02",
+    "msg": "anonymous GET /api/employees returns personal fields",
+    "data": {
+      "count": 3,
+      "fields": [
+        "fullName",
+        "employeeId",
+        "email",
+        "phone",
+        "position",
+        "_id",
+        "createdAt",
+        "updatedAt",
+        "__v"
+      ],
+      "sampleEmail": "payload.test@snsgroups.com",
+      "samplePhone": "9111111115"
+    }
+  },
+  {
+    "id": "F01",
+    "msg": "anonymous delete from records UI succeeded (no login prompt)",
+    "data": {
+      "rowsAfter": 3,
+      "securityTestRowsLeft": 0
+    }
+  },
+  {
+    "id": "F07",
+    "msg": "UI reports whether an Employee ID is already registered",
+    "data": {
+      "message": "employeeId already exists"
+    }
+  },
+  {
+    "id": "F10",
+    "msg": "payload rendered as text; no injected img element; no dialog fired",
+    "data": {
+      "payloadVisible": 1,
+      "injectedImgs": 0,
+      "dialogs": []
+    }
+  },
+  {
+    "id": "F04",
+    "msg": "browser fetch: invalid dateOfBirth",
+    "data": {
+      "status": 500,
+      "body": "{\"success\":false,\"message\":\"Cast to date failed for value \\\"not-a-date\\\" (type string) at path \\\"dateOfBirth\\\" because of \\\"CastError\\\"\"}"
+    }
+  },
+  {
+    "id": "F06",
+    "msg": "browser fetch: operator object in fullName",
+    "data": {
+      "status": 400,
+      "body": "{\"success\":false,\"message\":\"Expected string, received object\",\"errors\":{\"_errors\":[],\"fullName\":{\"_errors\":[\"Expected string, received object\"]}}}"
+    }
+  },
+  {
+    "id": "F09",
+    "msg": "external scripts/styles and frontend CSP header",
+    "data": {
+      "scripts": [
+        {
+          "src": "http://localhost:5173/@vite/client",
+          "integrity": null
+        },
+        {
+          "src": "https://cdn.tailwindcss.com/",
+          "integrity": null
+        },
+        {
+          "src": "http://localhost:5173/src/main.jsx",
+          "integrity": null
+        }
+      ],
+      "stylesheets": [
+        {
+          "href": "https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap",
+          "integrity": null
+        }
+      ],
+      "frontendCSP": null
+    }
+  }
+]
