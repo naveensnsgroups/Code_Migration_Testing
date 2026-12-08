@@ -234,10 +234,11 @@ Validation is performed on **both client (React)** and **server (Express Middlew
 
 ### Backend (`backend/package.json`)
 - **Runtime**: Node.js v22
-- **Server Framework**: Express.js v4.19
+- **Server Framework**: Express.js v5.3 (requires Node.js 18+; upgraded from v4.19, see `MIGRATION_REPORT.md`)
 - **Database**: MongoDB Atlas via Mongoose v8.4
 - **Schema Validation**: `zod` v3.23
 - **Security Middleware**: `helmet` v7.1, `cors` v2.8, `express-rate-limit` v7.3, `express-mongo-sanitize` v2.2
+- **API Documentation**: OpenAPI 3.0 spec (`backend/docs/openapi.js`) served by `swagger-ui-express` v5.0
 
 ---
 
@@ -250,6 +251,8 @@ MERNStack_Project_Trail/
 │   │   └── db.js                   # MongoDB Atlas connection setup
 │   ├── controllers/
 │   │   └── employeeController.js   # Whitelisted RESTful CRUD logic
+│   ├── docs/
+│   │   └── openapi.js              # OpenAPI 3 spec (/api-docs.json, /api-docs)
 │   ├── middleware/
 │   │   └── validateEmployee.js     # Zod Express payload validator
 │   ├── models/
@@ -308,6 +311,12 @@ npm run dev
 ```
 *Backend server will start at `http://localhost:5000`*
 
+Run `npm start` for a normal start, or `npm run dev` to restart automatically on file changes (nodemon).
+
+API documentation:
+- Swagger UI: `http://localhost:5000/api-docs`
+- OpenAPI 3 JSON: `http://localhost:5000/api-docs.json`
+
 ---
 
 ### 2. Frontend Setup
@@ -355,6 +364,8 @@ CLIENT_URL=http://localhost:5173
 | **POST** | `/api/employees` | Create new employee | Body: `Employee JSON Payload` | `201 Created`, `400 Bad Request`, `409 Conflict` |
 | **PUT** | `/api/employees/:id` | Update existing employee | Body: `Updated JSON Payload` | `200 OK`, `400 Bad Request`, `404 Not Found` |
 | **DELETE** | `/api/employees/:id` | Delete employee record | Params: `:id` | `200 OK`, `400 Bad Request`, `404 Not Found` |
+
+The full API description is in OpenAPI 3 format. Open **Swagger UI** at `/api-docs` (for example `https://sns-hr-backend.onrender.com/api-docs` once this version is deployed) or fetch the JSON from `/api-docs.json`.
 
 ---
 

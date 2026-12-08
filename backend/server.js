@@ -5,6 +5,8 @@ const rateLimit  = require('express-rate-limit');
 const mongoSanitize = require('express-mongo-sanitize');
 const dotenv     = require('dotenv');
 const connectDB  = require('./config/db');
+const swaggerUi  = require('swagger-ui-express');
+const openApiSpec = require('./docs/openapi');
 
 // Load env vars before anything else
 dotenv.config();
@@ -13,6 +15,9 @@ dotenv.config();
 connectDB();
 
 const app = express();
+
+// Express 5 defaults to the 'simple' query parser; keep Express 4's 'extended' (qs) parser
+app.set('query parser', 'extended');
 
 // ─── Security Middleware ──────────────────────────────────────────────────────
 
@@ -50,11 +55,24 @@ const limiter = rateLimit({
 });
 app.use('/api', limiter);
 
+// Express 5 makes req.query a getter-only property, which express-mongo-sanitize cannot
+// reassign. Snapshot it as a plain property first (as Express 4 did) so it can be sanitised.
+app.use((req, res, next) => {
+  Object.defineProperty(req, 'query', { value: req.query, writable: true, enumerable: true, configurable: true });
+  next();
+});
+
 // Prevent NoSQL injection (strips $ and . from req.body, req.params, req.query)
 app.use(mongoSanitize());
 
 // ─── Body Parsing ─────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10kb' })); // reject payloads over 10kb
+
+// Express 5 leaves req.body undefined when no JSON body was sent; Express 4 gave {}
+app.use((req, res, next) => {
+  req.body = req.body || {};
+  next();
+});
 
 // ─── Routes ──────────────────────────────────────────────────────────────────
 app.use('/api/employees', require('./routes/employeeRoutes'));
@@ -63,6 +81,13 @@ app.use('/api/employees', require('./routes/employeeRoutes'));
 app.get('/', (req, res) => {
   res.json({ success: true, message: 'Personal Details API is running.' });
 });
+
+// ─── API Documentation ───────────────────────────────────────────────────────
+// OpenAPI 3 JSON and Swagger UI
+app.get('/api-docs.json', (req, res) => {
+  res.json(openApiSpec);
+});
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
 // ─── 404 Handler ─────────────────────────────────────────────────────────────
 app.use((req, res) => {
