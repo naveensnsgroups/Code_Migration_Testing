@@ -1,0 +1,583 @@
+[
+  {
+    "id": "SEED",
+    "title": "Seed record 1",
+    "request": "POST http://127.0.0.1:5000/api/employees (no auth)",
+    "status": 201,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "94"
+    },
+    "body": {
+      "success": true,
+      "message": "Employee created successfully",
+      "data": {
+        "fullName": "Asha Kumar",
+        "employeeId": "EMP001",
+        "email": "user1@snsgroups.com",
+        "phone": "9876543210",
+        "dateOfBirth": "1990-05-14T00:00:00.000Z",
+        "gender": "Male",
+        "address": "12 Park Street, Chennai",
+        "department": "IT",
+        "position": "Engineer",
+        "joinDate": "2024-01-10T00:00:00.000Z",
+        "_id": "6b190b495cfc1af5590aa067",
+        "createdAt": "2026-12-09T08:03:21.270Z",
+        "updatedAt": "2026-12-09T08:03:21.270Z",
+        "__v": 0
+      }
+    }
+  },
+  {
+    "id": "SEED",
+    "title": "Seed record 2",
+    "request": "POST http://127.0.0.1:5000/api/employees (no auth)",
+    "status": 201,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "93"
+    },
+    "body": {
+      "success": true,
+      "message": "Employee created successfully",
+      "data": {
+        "fullName": "Ravi Shankar",
+        "employeeId": "EMP002",
+        "email": "user2@snsgroups.com",
+        "phone": "9876543210",
+        "dateOfBirth": "1990-05-14T00:00:00.000Z",
+        "gender": "Male",
+        "address": "12 Park Street, Chennai",
+        "department": "IT",
+        "position": "Engineer",
+        "joinDate": "2024-01-10T00:00:00.000Z",
+        "_id": "6b190b495cfc1af5590aa069",
+        "createdAt": "2026-12-09T08:03:21.277Z",
+        "updatedAt": "2026-12-09T08:03:21.277Z",
+        "__v": 0
+      }
+    }
+  },
+  {
+    "id": "SEED",
+    "title": "Seed record 3",
+    "request": "POST http://127.0.0.1:5000/api/employees (no auth)",
+    "status": 201,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "92"
+    },
+    "body": {
+      "success": true,
+      "message": "Employee created successfully",
+      "data": {
+        "fullName": "Meena Iyer",
+        "employeeId": "EMP003",
+        "email": "user3@snsgroups.com",
+        "phone": "9876543210",
+        "dateOfBirth": "1990-05-14T00:00:00.000Z",
+        "gender": "Male",
+        "address": "12 Park Street, Chennai",
+        "department": "IT",
+        "position": "Engineer",
+        "joinDate": "2024-01-10T00:00:00.000Z",
+        "_id": "6b190b495cfc1af5590aa06b",
+        "createdAt": "2026-12-09T08:03:21.280Z",
+        "updatedAt": "2026-12-09T08:03:21.280Z",
+        "__v": 0
+      }
+    }
+  },
+  {
+    "id": "V1",
+    "title": "Unauthenticated read of all employee PII",
+    "request": "GET http://127.0.0.1:5000/api/employees",
+    "status": 200,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "91"
+    },
+    "body": {
+      "success": true,
+      "count": 3,
+      "total": 3,
+      "page": 1,
+      "pages": 1,
+      "data": [
+        {
+          "_id": "6b190b495cfc1af5590aa06b",
+          "fullName": "Meena Iyer",
+          "employeeId": "EMP003",
+          "email": "user3@snsgroups.com",
+          "phone": "9876543210",
+          "dateOfBirth": "1990-05-14T00:00:00.000Z",
+          "gender": "Male",
+          "address": "12 Park Street, Chennai",
+          "department": "IT",
+          "position": "Engineer",
+          "joinDate": "2024-01-10T00:00:00.000Z",
+          "createdAt": "2026-12-09T08:03:21.280Z",
+          "updatedAt": "2026-12-09T08:03:21.280Z",
+          "__v": 0
+        },
+        {
+          "_id": "6b190b495cfc1af5590aa069",
+          "fullName": "Ravi Shankar",
+          "employeeId": "EMP002",
+          "email": "user2@snsgroups.com",
+          "phone": "9876543210",
+          "dateOfBirth": "1990-05-14T00:00:00.000Z",
+          "gender": "Male",
+          "address": "12 Park Street, Chennai",
+          "department": "IT",
+          "position": "Engineer",
+          "joinDate": "2024-01-10T00:00:00.000Z",
+          "createdAt": "2026-12-09T08:03:21.277Z",
+          "updatedAt": "2026-12-09T08:03:21.277Z",
+          "__v": 0
+        },
+        {
+          "_id": "6b190b495cfc1af5590aa067",
+          "fullName": "Asha Kumar",
+          "employeeId": "EMP001",
+          "email": "user1@snsgroups.com",
+          "phone": "9876543210",
+          "dateOfBirth": "1990-05-14T00:00:00.000Z",
+          "gender": "Male",
+          "address": "12 Park Street, Chennai",
+          "department": "IT",
+          "position": "Engineer",
+          "joinDate": "2024-01-10T00:00:00.000Z",
+          "createdAt": "2026-12-09T08:03:21.270Z",
+          "updatedAt": "2026-12-09T08:03:21.270Z",
+          "__v": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "V2",
+    "title": "Unauthenticated modification of another employee record",
+    "request": "PUT http://127.0.0.1:5000/api/employees/6b190b495cfc1af5590aa06f (no auth)",
+    "status": 200,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "89"
+    },
+    "body": {
+      "success": true,
+      "message": "Employee updated successfully",
+      "data": {
+        "_id": "6b190b495cfc1af5590aa06f",
+        "fullName": "Dev Patel",
+        "employeeId": "EMP004",
+        "email": "user4@snsgroups.com",
+        "phone": "9876543210",
+        "dateOfBirth": "1990-05-14T00:00:00.000Z",
+        "gender": "Male",
+        "address": "12 Park Street, Chennai",
+        "department": "IT",
+        "position": "CEO (tampered)",
+        "joinDate": "2024-01-10T00:00:00.000Z",
+        "createdAt": "2026-12-09T08:03:21.285Z",
+        "updatedAt": "2026-12-09T08:03:21.287Z",
+        "__v": 0
+      }
+    }
+  },
+  {
+    "id": "V3",
+    "title": "Unauthenticated deletion of employee record",
+    "request": "DELETE http://127.0.0.1:5000/api/employees/6b190b495cfc1af5590aa06f (no auth)",
+    "status": 200,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "88"
+    },
+    "body": {
+      "success": true,
+      "message": "Employee deleted successfully"
+    }
+  },
+  {
+    "id": "V4",
+    "title": "Duplicate email reveals existing record (enumeration)",
+    "request": "POST http://127.0.0.1:5000/api/employees with existing email",
+    "status": 409,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "87"
+    },
+    "body": {
+      "success": false,
+      "message": "email already exists"
+    }
+  },
+  {
+    "id": "V5",
+    "title": "Duplicate Employee ID reveals existing record",
+    "request": "POST http://127.0.0.1:5000/api/employees with existing employeeId",
+    "status": 409,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "86"
+    },
+    "body": {
+      "success": false,
+      "message": "employeeId already exists"
+    }
+  },
+  {
+    "id": "V6",
+    "title": "Invalid date causes 500 with internal Mongoose error text",
+    "request": "POST http://127.0.0.1:5000/api/employees dateOfBirth=\"not-a-date\"",
+    "status": 400,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "85"
+    },
+    "body": {
+      "success": false,
+      "message": "Cast to date failed for value \"not-a-date\" (type string) at path \"dateOfBirth\""
+    }
+  },
+  {
+    "id": "V7",
+    "title": "Malformed JSON leaks parser internals",
+    "request": "POST http://127.0.0.1:5000/api/employees body={bad json",
+    "status": 400,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "84"
+    },
+    "body": {
+      "success": false,
+      "message": "Expected double-quoted property name in JSON at position 18 (line 1 column 19)"
+    }
+  },
+  {
+    "id": "V8a",
+    "title": "NoSQL operator in body (should be blocked)",
+    "request": "POST http://127.0.0.1:5000/api/employees fullName={\"$ne\":null}",
+    "status": 400,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "83"
+    },
+    "body": {
+      "success": false,
+      "message": "Expected string, received object",
+      "errors": {
+        "_errors": [],
+        "fullName": {
+          "_errors": [
+            "Expected string, received object"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "V8b",
+    "title": "NoSQL operator in query string (page)",
+    "request": "GET http://127.0.0.1:5000/api/employees?page[$ne]=0",
+    "status": 200,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "82"
+    },
+    "body": {
+      "success": true,
+      "count": 3,
+      "total": 3,
+      "page": 1,
+      "pages": 1,
+      "data": [
+        {
+          "_id": "6b190b495cfc1af5590aa06b",
+          "fullName": "Meena Iyer",
+          "employeeId": "EMP003",
+          "email": "user3@snsgroups.com",
+          "phone": "9876543210",
+          "dateOfBirth": "1990-05-14T00:00:00.000Z",
+          "gender": "Male",
+          "address": "12 Park Street, Chennai",
+          "department": "IT",
+          "position": "Engineer",
+          "joinDate": "2024-01-10T00:00:00.000Z",
+          "createdAt": "2026-12-09T08:03:21.280Z",
+          "updatedAt": "2026-12-09T08:03:21.280Z",
+          "__v": 0
+        },
+        {
+          "_id": "6b190b495cfc1af5590aa069",
+          "fullName": "Ravi Shankar",
+          "employeeId": "EMP002",
+          "email": "user2@snsgroups.com",
+          "phone": "9876543210",
+          "dateOfBirth": "1990-05-14T00:00:00.000Z",
+          "gender": "Male",
+          "address": "12 Park Street, Chennai",
+          "department": "IT",
+          "position": "Engineer",
+          "joinDate": "2024-01-10T00:00:00.000Z",
+          "createdAt": "2026-12-09T08:03:21.277Z",
+          "updatedAt": "2026-12-09T08:03:21.277Z",
+          "__v": 0
+        },
+        {
+          "_id": "6b190b495cfc1af5590aa067",
+          "fullName": "Asha Kumar",
+          "employeeId": "EMP001",
+          "email": "user1@snsgroups.com",
+          "phone": "9876543210",
+          "dateOfBirth": "1990-05-14T00:00:00.000Z",
+          "gender": "Male",
+          "address": "12 Park Street, Chennai",
+          "department": "IT",
+          "position": "Engineer",
+          "joinDate": "2024-01-10T00:00:00.000Z",
+          "createdAt": "2026-12-09T08:03:21.270Z",
+          "updatedAt": "2026-12-09T08:03:21.270Z",
+          "__v": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "V8c",
+    "title": "NoSQL operator in update filter via body",
+    "request": "PUT http://127.0.0.1:5000/api/employees/6b190b495cfc1af5590aa06f body {\"$set\":{\"role\":\"x\"}}",
+    "status": 400,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "81"
+    },
+    "body": {
+      "success": false,
+      "message": "Full name is required, Employee ID is required, Email is required, Phone number is required",
+      "errors": {
+        "_errors": [],
+        "fullName": {
+          "_errors": [
+            "Full name is required"
+          ]
+        },
+        "employeeId": {
+          "_errors": [
+            "Employee ID is required"
+          ]
+        },
+        "email": {
+          "_errors": [
+            "Email is required"
+          ]
+        },
+        "phone": {
+          "_errors": [
+            "Phone number is required"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "V9",
+    "title": "Mass assignment of server-owned fields",
+    "request": "POST http://127.0.0.1:5000/api/employees with createdAt/_id/__v",
+    "status": 201,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "80"
+    },
+    "body": {
+      "success": true,
+      "message": "Employee created successfully",
+      "data": {
+        "fullName": "Karan Joshi",
+        "employeeId": "EMP012",
+        "email": "user12@snsgroups.com",
+        "phone": "9876543210",
+        "dateOfBirth": "1990-05-14T00:00:00.000Z",
+        "gender": "Male",
+        "address": "12 Park Street, Chennai",
+        "department": "IT",
+        "position": "Engineer",
+        "joinDate": "2024-01-10T00:00:00.000Z",
+        "_id": "6b190b495cfc1af5590aa07a",
+        "createdAt": "2026-12-09T08:03:21.305Z",
+        "updatedAt": "2026-12-09T08:03:21.305Z",
+        "__v": 0
+      }
+    }
+  },
+  {
+    "id": "V10",
+    "title": "Stored HTML in free-text field accepted by API",
+    "request": "POST http://127.0.0.1:5000/api/employees position=<img src=x onerror=alert(1)>",
+    "status": 201,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "79"
+    },
+    "body": {
+      "success": true,
+      "message": "Employee created successfully",
+      "data": {
+        "fullName": "Lakshmi Pillai",
+        "employeeId": "EMP013",
+        "email": "user13@snsgroups.com",
+        "phone": "9876543210",
+        "dateOfBirth": "1990-05-14T00:00:00.000Z",
+        "gender": "Male",
+        "address": "12 Park Street, Chennai",
+        "department": "IT",
+        "position": "<img src=x onerror=alert(1)>",
+        "joinDate": "2024-01-10T00:00:00.000Z",
+        "_id": "6b190b495cfc1af5590aa07c",
+        "createdAt": "2026-12-09T08:03:21.307Z",
+        "updatedAt": "2026-12-09T08:03:21.307Z",
+        "__v": 0
+      }
+    }
+  },
+  {
+    "id": "V11",
+    "title": "Cross-origin request from untrusted origin",
+    "request": "GET http://127.0.0.1:5000/api/employees Origin: https://evil.example",
+    "status": 403,
+    "headers": {},
+    "body": {
+      "success": false,
+      "message": "CORS: Origin not allowed"
+    }
+  },
+  {
+    "id": "V12",
+    "title": "Allowed origin receives CORS header",
+    "request": "GET http://127.0.0.1:5000/api/employees Origin: http://localhost:5173",
+    "status": 200,
+    "headers": {
+      "access-control-allow-origin": "http://localhost:5173",
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "78"
+    },
+    "body": {
+      "success": true,
+      "count": 5,
+      "total": 5,
+      "page": 1,
+      "pages": 1,
+      "data": [
+        {
+          "_id": "6b190b495cfc1af5590aa07c",
+          "fullName": "Lakshmi Pillai",
+          "employeeId": "EMP013",
+          "email": "user13@snsgroups.com",
+          "phone": "9876543210",
+          "dateOfBirth": "1990-05-14T00:00:00.000Z",
+          "gender": "Male",
+          "address": "12 Park Street, Chennai",
+          "department": "IT",
+          "position": "<img src=x onerror=alert(1)>",
+          "joinDate": "2024-01-10T00:00:00.000Z",
+          "createdAt": "2026-12-09T08:03:21.307Z",
+          "updatedAt": "2026-12-09T08:03:21.307Z",
+          "__v": 0
+        },
+        {
+          "_id": "6b190b495cfc1af5590aa07a",
+          "fullName": "Karan Joshi",
+          "employeeId": "EMP012",
+          "email": "user12@snsgroups.com",
+          "phone": "9876543210",
+          "dateOfBirth": "1990-05-14T00:00:00.000Z",
+          "gender": "Male",
+          "address": "12 Park Street, Chennai",
+          "department": "IT",
+          "position": "Engineer",
+          "joinDate": "2024-01-10T00:00:00.000Z",
+          "createdAt": "2026-12-09T08:03:21.305Z",
+          "updatedAt": "2026-12-09T08:03:21.305Z",
+          "__v": 0
+        },
+        {
+          "_id": "6b190b495cfc1af5590aa06b",
+          "fullName": "Meena Iyer",
+          "employeeId": "EMP003",
+          "email": "user3@snsgroups.com",
+          "phone": "9876543210",
+          "dateOfBirth": "1990-05-14T00:00:00.000Z",
+          "gender": "Male",
+          "address": "12 Park Street, Chennai",
+          "department": "IT",
+          "position": "Engineer",
+          "joinDate": "2024-01-10T00:00:00.000Z",
+          "createdAt": "2026-12-09T08:03:21.280Z",
+          "updatedAt": "2026-12-09T08:03:21.280Z",
+          "__v": 0
+        },
+        {
+          "_id": "6b190b495cfc1af5590aa069",
+          "fullName": "Ravi Shankar",
+          "employeeId": "EMP002",
+          "email": "user2@snsgroups.com",
+          "phone": "9876543210",
+          "dateOfBirth": "1990-05-14T00:00:00.000Z",
+          "gender": "Male",
+          "address": "12 Park Street, Chennai",
+          "department": "IT",
+          "position": "Engineer",
+          "joinDate": "2024-01-10T00:00:00.000Z",
+          "createdAt": "2026-12-09T08:03:21.277Z",
+          "updatedAt": "2026-12-09T08:03:21.277Z",
+          "__v": 0
+        },
+        {
+          "_id": "6b190b495cfc1af5590aa067",
+          "fullName": "Asha Kumar",
+          "employeeId": "EMP001",
+          "email": "user1@snsgroups.com",
+          "phone": "9876543210",
+          "dateOfBirth": "1990-05-14T00:00:00.000Z",
+          "gender": "Male",
+          "address": "12 Park Street, Chennai",
+          "department": "IT",
+          "position": "Engineer",
+          "joinDate": "2024-01-10T00:00:00.000Z",
+          "createdAt": "2026-12-09T08:03:21.270Z",
+          "updatedAt": "2026-12-09T08:03:21.270Z",
+          "__v": 0
+        }
+      ]
+    }
+  },
+  {
+    "id": "V13",
+    "title": "Oversized body accepted or rejected",
+    "request": "POST http://127.0.0.1:5000/api/employees 20KB payload",
+    "status": 413,
+    "headers": {
+      "ratelimit-limit": "100",
+      "ratelimit-remaining": "77"
+    },
+    "body": {
+      "success": false,
+      "message": "request entity too large"
+    }
+  },
+  {
+    "id": "V14",
+    "title": "Rate limiter (100 req / 15 min per IP) enforced",
+    "request": "105x GET http://127.0.0.1:5000/api/employees from one IP",
+    "status": "summary",
+    "body": {
+      "statusCounts": {
+        "200": 77,
+        "429": 28
+      },
+      "first429Request": 78
+    }
+  }
+]

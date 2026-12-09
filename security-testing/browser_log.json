@@ -1,0 +1,14 @@
+{
+  "B1_rows": 5,
+  "B1_firstEmail": "user13@snsgroups.com",
+  "B2_payloadRowsRendered": 1,
+  "B2_dialogsFired": 0,
+  "B3_message": "email already exists",
+  "B4_attackerResult": "BLOCKED BY BROWSER: Failed to fetch",
+  "B4_console": [
+    "Access to fetch at 'http://127.0.0.1:5000/api/employees' from origin 'http://127.0.0.1:8080' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "B5_sameOriginNoAuthStatus": 200
+}
