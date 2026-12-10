@@ -233,11 +233,13 @@ Validation is performed on **both client (React)** and **server (Express Middlew
 - **Toasts**: `react-hot-toast` v2.4
 
 ### Backend (`backend/package.json`)
-- **Runtime**: Node.js v22
-- **Server Framework**: Express.js v4.19
+- **Runtime**: Node.js 18 or later (Express 5 requires Node 18+)
+- **Server Framework**: Express.js v5.3 (migrated from v4.19; see [`MIGRATION_REPORT.md`](MIGRATION_REPORT.md))
 - **Database**: MongoDB Atlas via Mongoose v8.4
 - **Schema Validation**: `zod` v3.23
-- **Security Middleware**: `helmet` v7.1, `cors` v2.8, `express-rate-limit` v7.3, `express-mongo-sanitize` v2.2
+- **Security Middleware**: `helmet` v7.2, `cors` v2.8, `express-rate-limit` v7.5, and an in-house NoSQL sanitizer (`middleware/mongoSanitize.js`, which replaces `express-mongo-sanitize`, as that package does not work with Express 5)
+- **API Documentation**: `swagger-ui-express` v5.0 (OpenAPI 3.0 spec in `backend/docs/openapi.js`)
+- **Tests**: Node's built-in test runner (`node --test`), no database required
 
 ---
 
@@ -250,16 +252,21 @@ MERNStack_Project_Trail/
 │   │   └── db.js                   # MongoDB Atlas connection setup
 │   ├── controllers/
 │   │   └── employeeController.js   # Whitelisted RESTful CRUD logic
+│   ├── docs/
+│   │   └── openapi.js              # OpenAPI 3 description served at /api-docs
 │   ├── middleware/
+│   │   ├── mongoSanitize.js        # NoSQL injection guard (Express 5 compatible)
 │   │   └── validateEmployee.js     # Zod Express payload validator
 │   ├── models/
 │   │   └── Employee.js             # Mongoose Schema (Collection: 'HR')
 │   ├── routes/
 │   │   └── employeeRoutes.js       # API endpoint route mapping
+│   ├── test/                       # Automated tests (npm test, no database needed)
 │   ├── .env                        # Environment secret configuration
 │   ├── .env.example                # Secret template for developers
+│   ├── app.js                      # Express app factory (middleware, routes, error handling)
 │   ├── package.json                # Server dependencies
-│   └── server.js                   # Production Express entry point
+│   └── server.js                   # Production entry point (connects DB, starts listening)
 │
 └── frontend/
     ├── index.html                  # Entry HTML with Tailwind CDN & Poppins font
@@ -305,8 +312,15 @@ npm install
 
 # Start development server
 npm run dev
+
+# Run the automated tests (no database needed)
+npm test
 ```
 *Backend server will start at `http://localhost:5000`*
+
+**API documentation:**
+- Swagger UI: [`http://localhost:5000/api-docs`](http://localhost:5000/api-docs)
+- OpenAPI 3 JSON: [`http://localhost:5000/api-docs.json`](http://localhost:5000/api-docs.json)
 
 ---
 
@@ -356,13 +370,15 @@ CLIENT_URL=http://localhost:5173
 | **PUT** | `/api/employees/:id` | Update existing employee | Body: `Updated JSON Payload` | `200 OK`, `400 Bad Request`, `404 Not Found` |
 | **DELETE** | `/api/employees/:id` | Delete employee record | Params: `:id` | `200 OK`, `400 Bad Request`, `404 Not Found` |
 
+The full, machine-readable description is the OpenAPI document at **`/api-docs.json`**, rendered as an interactive page at **`/api-docs`** (for example `http://localhost:5000/api-docs`; the same path works on the deployed backend once it runs this version). The `GET /` health check is also documented there.
+
 ---
 
 ## 🔒 Security & OWASP Best Practices
 
 1. **Zero Hardcoded Secrets**: Connection strings are isolated in `backend/.env` (ignored via `.gitignore`).
 2. **Mass Assignment Guard**: `pickFields()` whitelist in controller prevents injection of unauthorized database fields.
-3. **NoSQL Injection Guard**: `express-mongo-sanitize` strips operator characters (`$`, `.`).
+3. **NoSQL Injection Guard**: `middleware/mongoSanitize.js` strips operator characters (`$`, `.`) from the request, with the same rules as `express-mongo-sanitize` v2.
 4. **DoS Protection**: `express-rate-limit` limits traffic to 100 requests / 15 minutes per IP.
 5. **Security Headers**: `helmet()` masks server signatures and mitigates XSS/clickjacking attacks.
 6. **CastError Guard**: `isValidObjectId()` prevents internal server crashes on invalid URL parameters.
